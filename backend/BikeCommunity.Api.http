@@ -1,0 +1,6 @@
+@BikeCommunity.Api_HostAddress = http://localhost:5092
+
+GET {{BikeCommunity.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
