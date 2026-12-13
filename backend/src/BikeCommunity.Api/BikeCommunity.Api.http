@@ -1,6 +1,9 @@
-@BikeCommunity.Api_HostAddress = http://localhost:5092
+POST http://localhost:5092/api/auth/register
+Content-Type: application/json
 
-GET {{BikeCommunity.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
+{
+  "displayName": "Serhii",
+  "email": "serhii.test@example.com",
+  "password": "StrongPass123",
+  "confirmPassword": "StrongPass123"
+}

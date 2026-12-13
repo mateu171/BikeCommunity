@@ -20,7 +20,9 @@ frontend/coverage/
 # ==============================
 .vs/
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 *.user
 *.suo
 *.userosscache
@@ -55,3 +57,10 @@ desktop.ini
 *.tmp
 *.temp
 *.bak
+
+# Package manager / tooling
+frontend/.npm/
+frontend/.eslintcache/
+
+# .NET
+**/*.cache
