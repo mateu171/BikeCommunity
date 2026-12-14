@@ -1,4 +1,5 @@
 
+using System.Text.Encodings.Web;
 using BikeCommunity.Api.Options;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -10,11 +11,14 @@ namespace BikeCommunity.Api.Services;
 public class EmailSenderService
 {
     private readonly EmailSenderOptions _options;
+    private readonly EmailVerificationOptions _verificationOptions;
 
     public EmailSenderService(
-        IOptions<EmailSenderOptions> options)
+        IOptions<EmailSenderOptions> options,
+        IOptions<EmailVerificationOptions> verificationOptions)
     {
         _options = options.Value;
+        _verificationOptions = verificationOptions.Value;
     }
 
     public async Task SendVerificationCodeAsync(
@@ -23,6 +27,9 @@ public class EmailSenderService
         string code,
         CancellationToken cancellationToken = default)
     {
+        var safeRecipientName = HtmlEncoder.Default.Encode(recipientName);
+        var safeCode = HtmlEncoder.Default.Encode(code);
+
         var message = new MimeMessage();
 
         message.From.Add(new MailboxAddress(
@@ -44,17 +51,17 @@ public class EmailSenderService
 
                 Ваш код підтвердження електронної пошти: {code}
 
-                Код дійсний протягом 10 хвилин.
+                Код дійсний протягом {_verificationOptions.CodeExpirationMinutes} хвилин.
 
                 Якщо ви не реєструвалися в BikeCommunity,
                 проігноруйте цей лист.
                 """,
 
             HtmlBody = $"""
-                <h2>Вітаємо, {recipientName}!</h2>
+                <h2>Вітаємо, {safeRecipientName}!</h2>
                 <p>Для підтвердження електронної пошти введіть код:</p>
-                <h1>{code}</h1>
-                <p>Код дійсний протягом 10 хвилин.</p>
+                <h1>{safeCode}</h1>
+                <p>Код дійсний протягом {_verificationOptions.CodeExpirationMinutes} хвилин.</p>
                 <p>Якщо ви не реєструвалися в BikeCommunity,
                 проігноруйте цей лист.</p>
                 """
@@ -78,9 +85,9 @@ public class EmailSenderService
         );
 
         await client.SendAsync(
-    new SmtpSendRequest(message),
-    cancellationToken
-);
+            new SmtpSendRequest(message),
+            cancellationToken
+        );
 
         await client.DisconnectAsync(
             true,

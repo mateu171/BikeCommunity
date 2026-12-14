@@ -3,7 +3,16 @@ Content-Type: application/json
 
 {
   "displayName": "Serhii",
-  "email": "serhii.test@example.com",
+  "email": "akimsergij702@gmail.com",
   "password": "StrongPass123",
   "confirmPassword": "StrongPass123"
+}
+
+###
+POST http://localhost:5092/api/Auth/verify-email
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com",
+  "code": "657895"
 }
