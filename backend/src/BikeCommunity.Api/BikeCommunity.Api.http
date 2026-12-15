@@ -16,3 +16,11 @@ Content-Type: application/json
   "email": "akimsergij702@gmail.com",
   "code": "657895"
 }
+
+###
+POST http://localhost:5092/api/Auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com"
+}

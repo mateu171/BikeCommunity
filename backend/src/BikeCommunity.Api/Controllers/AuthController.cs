@@ -193,4 +193,91 @@ public class AuthController : ControllerBase
         });
     }
 
+
+    [HttpPost("resend-verification")]
+    public async Task<IActionResult> ResendVerification(
+        [FromBody] ResendVerificationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim();
+
+        var user = await _userManager.FindByEmailAsync(email);
+
+        if (user is null)
+        {
+            return BadRequest(new
+            {
+                message = "Користувача з такою електронною поштою не знайдено."
+            });
+        }
+
+        if (user.EmailConfirmed)
+        {
+            return BadRequest(new
+            {
+                message = "Електронну пошту вже підтверджено."
+            });
+        }
+
+        var verification = await _emailVerificationService.CreateCodeAsync(
+            user,
+            EmailVerificationPurpose.EmailConfirmation
+        );
+
+        if (verification.Result == VerificationResult.ResendCooldown)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = "Зачекайте перед повторним надсиланням коду."
+            });
+        }
+
+        if (verification.Code is null)
+        {
+            _logger.LogError(
+                "Failed to create an email verification code for user {UserId}. Result: {Result}",
+                user.Id,
+                verification.Result
+            );
+
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = "Не вдалося створити код підтвердження."
+            });
+        }
+
+        try
+        {
+            await _emailSenderService.SendVerificationCodeAsync(
+                user.Email!,
+                user.DisplayName,
+                verification.Code,
+                cancellationToken
+            );
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Failed to resend an email verification code to user {UserId}",
+                user.Id
+            );
+
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                message = "Не вдалося надіслати лист. Спробуйте пізніше."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Новий код підтвердження надіслано на електронну пошту."
+        });
+    }
+
+
 }
