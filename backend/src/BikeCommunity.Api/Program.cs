@@ -1,11 +1,12 @@
 
-using BikeCommunity.Api;
 using BikeCommunity.Api.Data;
 using BikeCommunity.Api.Models;
 using BikeCommunity.Api.Options;
 using BikeCommunity.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,7 +23,41 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString)
 );
 
-builder.Services.AddAuthentication();
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+
+        options.DefaultChallengeScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        var jwtOptions = builder.Configuration
+            .GetSection(JwtOptions.SectionName)
+            .Get<JwtOptions>()!;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+
+            ValidateLifetime = true,
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Convert.FromBase64String(jwtOptions.SecretKey)
+            ),
+
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+builder.Services.AddAuthorization();
 builder.Services.AddDataProtection();
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
@@ -44,9 +79,16 @@ builder.Services
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
+
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromMinutes(15);
+});
 builder.Services.AddScoped<EmailVerificationCodeService>();
 builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddScoped<EmailSenderService>();
+builder.Services.AddScoped<JwtTokenService>();
 
 builder.Services
     .AddOptions<EmailSenderOptions>()
@@ -66,6 +108,33 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services
+.AddOptions<JwtOptions>()
+.Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+.Validate(
+    options =>
+    {
+        if (string.IsNullOrWhiteSpace(options.SecretKey) ||
+            string.IsNullOrWhiteSpace(options.Issuer) ||
+            string.IsNullOrWhiteSpace(options.Audience) ||
+            options.ExpirationMinutes <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            return Convert.FromBase64String(options.SecretKey).Length >= 32;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    },
+    "JWT configuration is invalid."
+)
+.ValidateOnStart();
 
 builder.Services
     .AddOptions<EmailVerificationOptions>()
@@ -105,7 +174,6 @@ builder.Services
     )
     .ValidateOnStart();
 
-
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -114,5 +182,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 app.Run();

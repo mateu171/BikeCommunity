@@ -5,6 +5,8 @@ using BikeCommunity.Api.Models;
 using BikeCommunity.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace BikeCommunity.Api.Controllers;
 
@@ -13,17 +15,23 @@ namespace BikeCommunity.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly JwtTokenService _jwtTokenService;
     private readonly EmailVerificationService _emailVerificationService;
     private readonly EmailSenderService _emailSenderService;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        JwtTokenService jwtTokenService,
         EmailVerificationService emailVerificationService,
         EmailSenderService emailSenderService,
         ILogger<AuthController> logger)
     {
         _userManager = userManager;
+        _signInManager = signInManager;
+        _jwtTokenService = jwtTokenService;
         _emailVerificationService = emailVerificationService;
         _emailSenderService = emailSenderService;
         _logger = logger;
@@ -279,5 +287,266 @@ public class AuthController : ControllerBase
         });
     }
 
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(
+        [FromBody] LoginRequest request)
+    {
+        var email = request.Email.Trim();
+
+        var user = await _userManager.FindByEmailAsync(email);
+
+        if (user is null)
+        {
+            return Unauthorized(new
+            {
+                message = "Неправильна електронна пошта або пароль."
+            });
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            return Unauthorized(new
+            {
+                message = "Спочатку підтвердіть електронну пошту."
+            });
+        }
+
+        var result = await _signInManager.CheckPasswordSignInAsync(
+            user,
+            request.Password,
+            lockoutOnFailure: true
+        );
+
+        if (result.IsLockedOut)
+        {
+            return StatusCode(StatusCodes.Status423Locked, new
+            {
+                message = "Акаунт тимчасово заблоковано через велику кількість невдалих спроб входу."
+            });
+        }
+
+        if (!result.Succeeded)
+        {
+            return Unauthorized(new
+            {
+                message = "Неправильна електронна пошта або пароль."
+            });
+        }
+
+        var tokenResult = _jwtTokenService.GenerateToken(user);
+
+        return Ok(new LoginResponse
+        {
+            AccessToken = tokenResult.AccessToken,
+            ExpiresAtUtc = tokenResult.ExpiresAtUtc
+        });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetCurrentUser()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+        {
+            return Unauthorized(new
+            {
+                message = "Не вдалося визначити поточного користувача."
+            });
+        }
+
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user is null)
+        {
+            return NotFound(new
+            {
+                message = "Користувача не знайдено."
+            });
+        }
+
+        return Ok(new
+        {
+            id = user.Id,
+            displayName = user.DisplayName,
+            email = user.Email,
+            emailConfirmed = user.EmailConfirmed
+        });
+    }
+
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim();
+        var user = await _userManager.FindByEmailAsync(email);
+
+        if (user is null || !user.EmailConfirmed)
+        {
+            return Ok(new
+            {
+                message = "Якщо акаунт із такою електронною поштою існує, інструкції для відновлення пароля будуть надіслані."
+            });
+        }
+
+        var verification = await _emailVerificationService.CreateCodeAsync(
+            user,
+            EmailVerificationPurpose.PasswordReset
+        );
+
+        if (verification.Result == VerificationResult.ResendCooldown)
+        {
+            return Ok(new
+            {
+                message = "Якщо акаунт із такою електронною поштою існує, інструкції для відновлення пароля будуть надіслані."
+            });
+        }
+
+        if (verification.Code is null)
+        {
+            _logger.LogError(
+                "Failed to create a password reset code for user {UserId}. Result: {Result}",
+                user.Id,
+                verification.Result
+            );
+
+            return StatusCode(StatusCodes.Status500InternalServerError, new
+            {
+                message = "Не вдалося створити код відновлення пароля."
+            });
+        }
+
+        try
+        {
+            await _emailSenderService.SendPasswordResetCodeAsync(
+                user.Email!,
+                user.DisplayName,
+                verification.Code,
+                cancellationToken
+            );
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Failed to send a password reset code to user {UserId}",
+                user.Id
+            );
+
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                message = "Не вдалося надіслати лист. Спробуйте пізніше."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Якщо акаунт із такою електронною поштою існує, інструкції для відновлення пароля будуть надіслані."
+        });
+    }
+
+    [HttpPost("verify-password-reset-code")]
+    public async Task<IActionResult> VerifyPasswordResetCode(
+        [FromBody] VerifyPasswordResetCodeRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+
+        if (user is null || !user.EmailConfirmed)
+        {
+            return BadRequest(new
+            {
+                message = "Неправильна електронна пошта або код."
+            });
+        }
+
+        var result = await _emailVerificationService.VerifyCodeAsync(
+            user,
+            EmailVerificationPurpose.PasswordReset,
+            request.Code
+        );
+
+        if (result != VerificationResult.Success)
+        {
+            var message = result switch
+            {
+                VerificationResult.InvalidCode =>
+                    "Неправильний код відновлення пароля.",
+
+                VerificationResult.Expired =>
+                    "Термін дії коду завершився. Запросіть новий код.",
+
+                VerificationResult.TooManyAttempts =>
+                    "Перевищено кількість спроб. Запросіть новий код.",
+
+                VerificationResult.NotFound =>
+                    "Код відновлення не знайдено. Запросіть новий код.",
+
+                _ => "Не вдалося перевірити код."
+            };
+
+            return BadRequest(new { message });
+        }
+
+        var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+        return Ok(new
+        {
+            message = "Код успішно підтверджено.",
+            token = resetToken
+        });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+
+        if (user is null || !user.EmailConfirmed)
+        {
+            return BadRequest(new
+            {
+                message = "Не вдалося відновити пароль."
+            });
+        }
+
+        var result = await _userManager.ResetPasswordAsync(
+            user,
+            request.Token,
+            request.NewPassword
+        );
+
+        if (!result.Succeeded)
+        {
+            var errors = result.Errors
+                .Select(error => new
+                {
+                    Field = error.Code.StartsWith("Password")
+                        ? "newPassword"
+                        : "general",
+                    error.Description
+                })
+                .GroupBy(error => error.Field)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(error => error.Description).ToArray()
+                );
+
+            return BadRequest(new { errors });
+        }
+
+        return Ok(new
+        {
+            message = "Пароль успішно змінено. Тепер ви можете увійти з новим паролем."
+        });
+    }
 
 }
