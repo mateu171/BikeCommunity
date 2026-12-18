@@ -1,25 +1,37 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
-import HomePage from './pages/HomePage'
-import RoutesPage from './pages/RoutesPage'
-import RidesPage from './pages/RidesPage'
-import ClubsPage from './pages/ClubsPage'
-import ActivitiesPage from './pages/ActivitiesPage'
-import AnalyticsPage from './pages/AnalyticsPage'
+import { AuthProvider } from './contexts/AuthContext'
+
 import ProfilePage from './pages/ProfilePage'
+import LoginPage from './pages/LoginPage'
+import ProtectedRoute from './components/ProtectedRoute'
+import RegisterPage from './pages/RegisterPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import VerifyPasswordResetPage from './pages/VerifyPasswordResetPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/routes" element={<RoutesPage />} />
-        <Route path="/rides" element={<RidesPage />} />
-        <Route path="/clubs" element={<ClubsPage />} />
-        <Route path="/activities" element={<ActivitiesPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password/verify" element={<VerifyPasswordResetPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

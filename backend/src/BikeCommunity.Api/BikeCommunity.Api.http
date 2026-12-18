@@ -36,7 +36,7 @@ Content-Type: application/json
 
 ### Get current user
 GET http://localhost:5092/api/Auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxYmY5N2Y3OS1mYzQyLTQwNDEtOGY1ZC1mYzU5OTMyODNkNTkiLCJlbWFpbCI6ImFraW1zZXJnaWo3MDJAZ21haWwuY29tIiwianRpIjoiM2NjMDFhMzUtZDc5NC00ODM4LTk0ZTUtYmEzZTQzNjY4ZWQwIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZWlkZW50aWZpZXIiOiIxYmY5N2Y3OS1mYzQyLTQwNDEtOGY1ZC1mYzU5OTMyODNkNTkiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiU2VyaGlpIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvZW1haWxhZGRyZXNzIjoiYWtpbXNlcmdpajcwMkBnbWFpbC5jb20iLCJuYmYiOjE3OTc0MTUyNzMsImV4cCI6MTc5NzQxNTMzMywiaXNzIjoiQmlrZUNvbW11bml0eS5BcGkiLCJhdWQiOiJCaWtlQ29tbXVuaXR5LkNsaWVudCJ9.TYONo7vYsxb6HHcgXyYlPn6QaBk7bbnDFX6QitlAyvY
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxYmY5N2Y3OS1mYzQyLTQwNDEtOGY1ZC1mYzU5OTMyODNkNTkiLCJlbWFpbCI6ImFraW1zZXJnaWo3MDJAZ21haWwuY29tIiwianRpIjoiZjZhOGYyNGEtNTdkNS00N2EwLWJlNjItMzRjMTQ5NWU3MzBhIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZWlkZW50aWZpZXIiOiIxYmY5N2Y3OS1mYzQyLTQwNDEtOGY1ZC1mYzU5OTMyODNkNTkiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiU2VyaGlpIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvZW1haWxhZGRyZXNzIjoiYWtpbXNlcmdpajcwMkBnbWFpbC5jb20iLCJuYmYiOjE3OTc0MTcwODEsImV4cCI6MTc5NzQyMDY4MSwiaXNzIjoiQmlrZUNvbW11bml0eS5BcGkiLCJhdWQiOiJCaWtlQ29tbXVuaXR5LkNsaWVudCJ9.aTAOyXtAsSvBBPnaNRsLzPZm0leF4RBDRXz_AngAuVw
 
 ### Login with wrong password
 POST http://localhost:5092/api/Auth/login
@@ -45,4 +45,41 @@ Content-Type: application/json
 {
   "email": "akimsergij702@gmail.com",
   "password": "WrongPassword123"
+}
+
+### Forgot password
+POST http://localhost:5092/api/Auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com"
+}
+
+### Verify password reset code
+POST http://localhost:5092/api/Auth/verify-password-reset-code
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com",
+  "code": "246457"
+}
+
+### Reset password
+POST http://localhost:5092/api/Auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com",
+  "token": "CfDJ8HO3BK/yjYRMn6r8QnsaG9RYXY798OjFGHNXJArjz7cVphh1hMzQl3jlKP+lR1retB+8HcLwW9CQgk+K/vtQBmSh6q12Q8M/PtkhQCrFbYAeLSCoRF24mN9azS9yV3hyZ8SCqdLQy2vRkJNIojMlheO9ohrROeNbN1xMPQTHx/2irzm/qAWGSh9a1htBkj9XMKoQggNkXMMoOk9BC2ggmI8nbUTNxj1B0PiVPl8dOLRN",
+  "newPassword": "NewPassword123",
+  "confirmPassword": "NewPassword123"
+}
+
+### Login with new password
+POST http://localhost:5092/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "akimsergij702@gmail.com",
+  "password": "NewPassword123"
 }
