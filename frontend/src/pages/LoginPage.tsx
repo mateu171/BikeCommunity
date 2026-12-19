@@ -1,74 +1,119 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { Link } from 'react-router-dom'
+import { Eye, EyeOff, Mail, ArrowRight, AlertCircle, LockKeyhole } from 'lucide-react'
 
-import { useAuth } from '../contexts/AuthContext'
-import type { ApiErrorResponse } from '../types/auth'
+import FormInput from '@/components/ui/FormInput'
+import useLoginForm from '@/hooks/useLoginForm'
 
 function LoginPage() {
-  const navigate = useNavigate()
-  const { login } = useAuth()
-
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    setError('')
-    setIsSubmitting(true)
-
-    try {
-      await login({ email, password })
-      navigate('/profile')
-    } catch (error) {
-      if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        setError(error.response?.data.message ?? 'Не вдалося увійти. Перевірте введені дані.')
-      } else {
-        setError('Сталася непередбачена помилка.')
-      }
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+  const {
+    email,
+    password,
+    showPassword,
+    errors,
+    serverError,
+    isSubmitting,
+    setShowPassword,
+    handleEmailChange,
+    handlePasswordChange,
+    handleSubmit,
+  } = useLoginForm()
 
   return (
-    <main>
-      <h1>Вхід</h1>
+    <div>
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold tracking-tight text-gray-900">З поверненням!</h2>
 
-      <form onSubmit={handleSubmit}>
+        <p className="mt-2 text-sm text-gray-500">
+          Увійдіть до свого облікового запису BikeCommunity.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <FormInput
+          id="email"
+          name="email"
+          label="Електронна пошта"
+          type="email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={handleEmailChange}
+          error={errors.email}
+          icon={<Mail size={18} />}
+          autoComplete="email"
+        />
+
         <div>
-          <label htmlFor="email">Електронна пошта</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
+          <div className="mb-2 flex items-center justify-between">
+            <label htmlFor="password" className="text-sm font-medium text-gray-700">
+              Пароль
+            </label>
+
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-green-700 transition hover:text-green-800"
+            >
+              Забули пароль?
+            </Link>
+          </div>
+
+          <div className="relative">
+            <FormInput
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Ваш пароль"
+              value={password}
+              onChange={handlePasswordChange}
+              error={errors.password}
+              icon={<LockKeyhole size={18} />}
+              autoComplete="current-password"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="text-gray-400 transition-colors hover:text-gray-700"
+                  aria-label={showPassword ? 'Приховати пароль' : 'Показати пароль'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              }
+            />
+          </div>
         </div>
 
-        <div>
-          <label htmlFor="password">Пароль</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </div>
+        {serverError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            {serverError}
+          </div>
+        )}
 
-        {error && <p role="alert">{error}</p>}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-800 focus:ring-2 focus:ring-green-600 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? 'Виконується вхід...' : 'Увійти'}
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Вхід...' : 'Увійти'}
+          {!isSubmitting && <ArrowRight size={18} />}
         </button>
       </form>
-    </main>
+
+      <div className="mt-7 border-t border-gray-100 pt-6 text-center">
+        <p className="text-sm text-gray-600">
+          Ще не маєте облікового запису?{' '}
+          <Link
+            to="/register"
+            className="font-semibold text-green-700 transition hover:text-green-800"
+          >
+            Зареєструватися
+          </Link>
+        </p>
+      </div>
+    </div>
   )
 }
 

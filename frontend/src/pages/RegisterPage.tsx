@@ -1,109 +1,155 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { Link } from 'react-router-dom'
+import { UserRound, Mail, LockKeyhole, Eye, EyeOff, UserPlus } from 'lucide-react'
 
-import { authService } from '../services/authService'
-import type { ApiErrorResponse } from '../types/auth'
+import FormInput from '@/components/ui/FormInput'
+import useRegisterForm from '@/hooks/useRegisterForm'
 
 function RegisterPage() {
-  const navigate = useNavigate()
+  const {
+    displayName,
+    email,
+    password,
+    confirmPassword,
+    errors,
+    serverError,
+    isSubmitting,
+    handleDisplayNameChange,
+    handleEmailChange,
+    handlePasswordChange,
+    handleConfirmPasswordChange,
+    handleSubmit,
+  } = useRegisterForm()
 
-  const [displayName, setDisplayName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    setError('')
-    setIsSubmitting(true)
-
-    try {
-      await authService.register({
-        displayName,
-        email,
-        password,
-        confirmPassword,
-      })
-
-      navigate(`/verify-email?email=${encodeURIComponent(email)}`)
-    } catch (error) {
-      if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        const errors = error.response?.data.errors
-
-        if (errors) {
-          setError(Object.values(errors).flat().join(' '))
-        } else {
-          setError(error.response?.data.message ?? 'Не вдалося створити обліковий запис.')
-        }
-      } else {
-        setError('Сталася непередбачення помилка.')
-      }
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   return (
-    <main>
-      <h1>Реєстрація</h1>
+    <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4 py-3">
+      <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white px-6 py-6 shadow-xl shadow-green-950/5 sm:px-8">
+        <div className="mb-5 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-green-100 text-green-700">
+            <UserPlus size={23} />
+          </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="displayName">Ім'я</label>
-          <input
-            type="text"
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">Створення акаунта</h1>
+
+          <p className="mt-1 text-xs text-gray-500">Приєднуйтеся до спільноти велолюбителів</p>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          <FormInput
             id="displayName"
+            name="displayName"
+            label="Ім'я"
+            type="text"
+            placeholder="Ваше ім'я"
             value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            required
+            onChange={handleDisplayNameChange}
+            error={errors.displayName}
+            icon={<UserRound size={17} />}
+            autoComplete="name"
           />
-        </div>
 
-        <div>
-          <label htmlFor="email">Електронна пошта</label>
-          <input
-            type="email"
+          <FormInput
             id="email"
+            name="email"
+            label="Електронна пошта"
+            type="email"
+            placeholder="name@example.com"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
+            onChange={handleEmailChange}
+            error={errors.email}
+            icon={<Mail size={17} />}
+            autoComplete="email"
           />
+
+          <div className="relative">
+            <FormInput
+              id="password"
+              name="password"
+              label="Пароль"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Створіть пароль"
+              value={password}
+              onChange={handlePasswordChange}
+              error={errors.password}
+              icon={<LockKeyhole size={17} />}
+              autoComplete="new-password"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="text-gray-400 transition-colors hover:text-gray-700"
+                  aria-label={showPassword ? 'Приховати пароль' : 'Показати пароль'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              }
+            />
+          </div>
+
+          <div className="relative">
+            <FormInput
+              id="confirmPassword"
+              name="confirmPassword"
+              label="Підтвердження пароля"
+              type={showConfirmPassword ? 'text' : 'password'}
+              placeholder="Повторіть пароль"
+              value={confirmPassword}
+              onChange={handleConfirmPasswordChange}
+              error={errors.confirmPassword}
+              icon={<LockKeyhole size={17} />}
+              autoComplete="new-password"
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="text-gray-400 transition-colors hover:text-gray-700"
+                  aria-label={showConfirmPassword ? 'Приховати пароль' : 'Показати пароль'}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              }
+            />
+          </div>
+
+          <div className="rounded-lg bg-green-50 px-3 py-2">
+            <p className="text-xs leading-relaxed text-green-800">
+              Мінімум 8 символів, велика й мала літера та цифра.
+            </p>
+          </div>
+
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            >
+              {serverError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? 'Створення акаунта...' : 'Зареєструватися'}
+          </button>
+        </form>
+
+        <div className="mt-4 border-t border-gray-100 pt-4 text-center">
+          <p className="text-xs text-gray-500">
+            Уже маєте обліковий запис?{' '}
+            <Link
+              to="/login"
+              className="font-semibold text-green-700 transition-colors hover:text-green-800"
+            >
+              Увійти
+            </Link>
+          </p>
         </div>
-
-        <div>
-          <label htmlFor="password">Пароль</label>
-          <input
-            type="password"
-            id="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="confirmPassword">Підтвердіть пароль</label>
-          <input
-            type="password"
-            id="confirmPassword"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            required
-          />
-        </div>
-
-        {error && <p role="alert">{error}</p>}
-
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Реєстрація...' : 'Зареєструватися'}
-        </button>
-      </form>
+      </div>
     </main>
   )
 }
