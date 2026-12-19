@@ -1,93 +1,137 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import axios from 'axios'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, MailCheck, ShieldCheck } from 'lucide-react'
 
-import { authService } from '../services/authService'
-import type { ApiErrorResponse } from '../types/auth'
+import FormInput from '@/components/ui/FormInput'
+import useVerifyEmail from '@/hooks/useVerifyEmail'
 
 function VerifyEmailPage() {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const {
+    email,
+    code,
+    message,
+    error,
+    isSubmitting,
+    isResending,
+    handleCodeChange,
+    handleSubmit,
+    handleResendCode,
+  } = useVerifyEmail()
 
-  const email = searchParams.get('email') ?? ''
+  if (!email) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4">
+        <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white px-6 py-7 text-center shadow-xl shadow-green-950/5 sm:px-8">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-100 text-red-600">
+            <MailCheck size={25} />
+          </div>
 
-  const [code, setCode] = useState('')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">
+            Неможливо підтвердити пошту
+          </h1>
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+          <p className="mt-2 text-sm leading-relaxed text-gray-500">
+            Адреса електронної пошти відсутня. Будь ласка, почніть реєстрацію заново.
+          </p>
 
-    setError('')
-    setMessage('')
-    setIsSubmitting(true)
-
-    try {
-      const response = await authService.verifyEmail({ email, code })
-
-      setMessage(response.message)
-
-      navigate('/login', { state: { message: response.message } })
-    } catch (error) {
-      if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        setError(error.response?.data.message ?? 'Не вдалося підтвердити електронну пошту.')
-      } else {
-        setError('Сталася непередбачена помилка')
-      }
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const handleResendCode = async () => {
-    setMessage('')
-    setError('')
-
-    try {
-      const response = await authService.resendVerification({ email })
-      setMessage(response.message)
-    } catch (error) {
-      if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        setError(error.response?.data.message ?? 'Не вдалося повторно надіслати код підтвердження.')
-      } else {
-        setError('Сталася непередбачена помилка')
-      }
-    }
+          <Link
+            to="/register"
+            className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-green-700 transition-colors hover:text-green-800"
+          >
+            <ArrowLeft size={16} />
+            Повернутися до реєстрації
+          </Link>
+        </div>
+      </main>
+    )
   }
 
   return (
-    <main>
-      <h1>Підтвердження електронної пошти</h1>
+    <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4 py-3">
+      <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white px-6 py-7 shadow-xl shadow-green-950/5 sm:px-8">
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-green-700">
+            <ShieldCheck size={25} />
+          </div>
 
-      <p>Ми надіслали код підтвердження на {email}</p>
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">Підтвердження пошти</h1>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="code">Код підтвердження:</label>
-          <input
-            id="code"
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            maxLength={6}
-            minLength={6}
-            required
-          />
+          <p className="mt-2 text-sm leading-relaxed text-gray-500">
+            Ми надіслали шестизначний код підтвердження на вашу електронну пошту.
+          </p>
+
+          <div className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-500">
+            <MailCheck size={16} />
+            <span>{email}</span>
+          </div>
         </div>
 
-        {message && <p>{message}</p>}
-        {error && <p role="alert">{error}</p>}
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormInput
+            id="code"
+            name="code"
+            label="Код підтвердження"
+            type="text"
+            placeholder="000000"
+            value={code}
+            onChange={handleCodeChange}
+            icon={<ShieldCheck size={18} />}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            required
+            className="text-center font-semibold tracking-[0.35em]"
+          />
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Перевірка...' : 'Підтвердити'}
-        </button>
-      </form>
+          {message && (
+            <div
+              role="status"
+              className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700"
+            >
+              {message}
+            </div>
+          )}
 
-      <button type="button" onClick={handleResendCode}>
-        Надіслати код повторно
-      </button>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting || code.length !== 6}
+            className="flex w-full items-center justify-center rounded-xl bg-green-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? 'Перевірка...' : 'Підтвердити пошту'}
+          </button>
+        </form>
+
+        <div className="mt-5 text-center">
+          <p className="text-sm text-gray-500">Не отримали код?</p>
+
+          <button
+            type="button"
+            onClick={handleResendCode}
+            disabled={isResending || isSubmitting}
+            className="mt-2 text-sm font-semibold text-green-700 transition-colors hover:text-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isResending ? 'Надсилання...' : 'Надіслати код повторно'}
+          </button>
+        </div>
+
+        <div className="mt-5 border-t border-gray-100 pt-5 text-center">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-2 text-sm font-medium text-green-700 transition-colors hover:text-green-800"
+          >
+            <ArrowLeft size={16} />
+            Повернутися до входу
+          </Link>
+        </div>
+      </div>
     </main>
   )
 }
