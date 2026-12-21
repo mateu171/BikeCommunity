@@ -20,7 +20,8 @@ function ResetPasswordPage() {
   const {
     newPassword,
     confirmPassword,
-    error,
+    errors,
+    serverError,
     isSubmitting,
     showPassword,
     showConfirmPassword,
@@ -88,6 +89,7 @@ function ResetPasswordPage() {
             onChange={handlePasswordChange}
             icon={<LockKeyhole size={18} />}
             autoComplete="new-password"
+            error={errors.newPassword}
             rightElement={
               <button
                 type="button"
@@ -110,6 +112,7 @@ function ResetPasswordPage() {
             onChange={handleConfirmPasswordChange}
             icon={<LockKeyhole size={18} />}
             autoComplete="new-password"
+            error={errors.confirmPassword}
             rightElement={
               <button
                 type="button"
@@ -122,12 +125,12 @@ function ResetPasswordPage() {
             }
           />
 
-          {error && (
+          {serverError && (
             <div
               role="alert"
               className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
-              {error}
+              {serverError}
             </div>
           )}
 

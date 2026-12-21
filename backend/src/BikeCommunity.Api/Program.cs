@@ -89,7 +89,8 @@ builder.Services
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<UkrainianIdentityErrorDescriber>();
 
 
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>

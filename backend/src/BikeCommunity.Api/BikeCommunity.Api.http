@@ -83,3 +83,15 @@ Content-Type: application/json
   "email": "akimsergij702@gmail.com",
   "password": "NewPassword123"
 }
+
+###
+
+POST http://localhost:5092/api/Auth/register
+Content-Type: application/json
+
+{
+  "displayName": "Test User",
+  "email": "localization-test@example.com",
+  "password": "PasswordWithoutDigit",
+  "confirmPassword": "PasswordWithoutDigit"
+}

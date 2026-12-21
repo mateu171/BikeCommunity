@@ -5,18 +5,21 @@ namespace BikeCommunity.Api.Contracts.Auth;
 
 public class ResetPasswordRequest
 {
-    [Required]
-    [EmailAddress]
+    [Required(ErrorMessage = "Введіть електронну пошту.")]
+    [EmailAddress(ErrorMessage = "Введіть коректну електронну пошту.")]
     public string Email { get; set; } = string.Empty;
 
-    [Required]
+    [Required(ErrorMessage = "Недійсний токен скидання пароля.")]
     public string Token { get; set; } = string.Empty;
 
-    [Required]
-    [MinLength(8)]
+    [Required(ErrorMessage = "Введіть новий пароль.")]
+    [MinLength(8, ErrorMessage = "Пароль повинен містити щонайменше 8 символів.")]
     public string NewPassword { get; set; } = string.Empty;
 
-    [Required]
-    [Compare(nameof(NewPassword), ErrorMessage = "Паролі не збігаються.")]
+    [Required(ErrorMessage = "Повторіть новий пароль.")]
+    [Compare(
+        nameof(NewPassword),
+        ErrorMessage = "Паролі не збігаються."
+    )]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

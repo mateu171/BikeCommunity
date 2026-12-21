@@ -96,15 +96,39 @@ function useRegisterForm() {
       navigate(`/verify-email?email=${encodeURIComponent(email)}`)
     } catch (error) {
       if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        const errors = error.response?.data.errors
+        const responseErrors = error.response?.data.errors
 
-        if (errors) {
-          setServerError(Object.values(errors).flat().join(' '))
+        if (responseErrors) {
+          const fieldErrors: RegisterFormErrors = {}
+
+          if (responseErrors.email?.length) {
+            fieldErrors.email = responseErrors.email[0]
+          }
+
+          if (responseErrors.password?.length) {
+            fieldErrors.password = responseErrors.password[0]
+          }
+
+          if (responseErrors.displayName?.length) {
+            fieldErrors.displayName = responseErrors.displayName[0]
+          }
+
+          if (responseErrors.confirmPassword?.length) {
+            fieldErrors.confirmPassword = responseErrors.confirmPassword[0]
+          }
+
+          setErrors(fieldErrors)
+
+          const generalErrors = responseErrors.general
+
+          if (generalErrors?.length) {
+            setServerError(generalErrors.join(' '))
+          }
         } else {
           setServerError(error.response?.data.message ?? 'Не вдалося створити обліковий запис.')
         }
       } else {
-        setServerError('Сталася непередбачення помилка.')
+        setServerError('Сталася непередбачена помилка.')
       }
     } finally {
       setIsSubmitting(false)

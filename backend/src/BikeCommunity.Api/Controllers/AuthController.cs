@@ -72,7 +72,10 @@ public class AuthController : ControllerBase
                 .GroupBy(error => error.Field)
                 .ToDictionary(
                     group => group.Key,
-                    group => group.Select(error => error.Description).ToArray()
+                    group => group
+    .Select(error => error.Description)
+    .Distinct()
+    .ToArray()
                 );
 
             return BadRequest(new { errors });
