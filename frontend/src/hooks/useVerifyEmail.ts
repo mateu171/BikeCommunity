@@ -10,13 +10,18 @@ function useVerifyEmail() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const email = searchParams.get('email') ?? ''
-
+  const [email, setEmail] = useState(searchParams.get('email') ?? '')
   const [code, setCode] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
+
+  const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value)
+    setError('')
+    setMessage('')
+  }
 
   const handleCodeChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value.replace(/\D/g, '').slice(0, 6)
@@ -31,8 +36,10 @@ function useVerifyEmail() {
     setError('')
     setMessage('')
 
-    if (!email) {
-      setError('Адреса електронної пошти відсутня. Почніть реєстрацію заново.')
+    const normalizedEmail = email.trim()
+
+    if (!normalizedEmail) {
+      setError('Введіть електронну пошту.')
       return
     }
 
@@ -44,7 +51,10 @@ function useVerifyEmail() {
     setIsSubmitting(true)
 
     try {
-      const response = await authService.verifyEmail({ email, code })
+      const response = await authService.verifyEmail({
+        email: normalizedEmail,
+        code,
+      })
 
       navigate('/login', {
         state: { message: response.message },
@@ -64,15 +74,20 @@ function useVerifyEmail() {
     setError('')
     setMessage('')
 
-    if (!email) {
-      setError('Адреса електронної пошти відсутня. Почніть реєстрацію заново.')
+    const normalizedEmail = email.trim()
+
+    if (!normalizedEmail) {
+      setError('Введіть електронну пошту.')
       return
     }
 
     setIsResending(true)
 
     try {
-      const response = await authService.resendVerification({ email })
+      const response = await authService.resendVerification({
+        email: normalizedEmail,
+      })
+
       setMessage(response.message)
       setCode('')
     } catch (error) {
@@ -93,6 +108,7 @@ function useVerifyEmail() {
     error,
     isSubmitting,
     isResending,
+    handleEmailChange,
     handleCodeChange,
     handleSubmit,
     handleResendCode,

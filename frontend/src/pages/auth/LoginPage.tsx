@@ -12,10 +12,12 @@ function LoginPage() {
     errors,
     serverError,
     isSubmitting,
+    requiresEmailVerification,
     setShowPassword,
     handleEmailChange,
     handlePasswordChange,
     handleSubmit,
+    handleVerifyEmail,
   } = useLoginForm()
 
   return (
@@ -89,6 +91,16 @@ function LoginPage() {
             <AlertCircle size={18} className="mt-0.5 shrink-0" />
             {serverError}
           </div>
+        )}
+
+        {requiresEmailVerification && (
+          <button
+            type="button"
+            onClick={handleVerifyEmail}
+            className="w-full rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700 transition hover:bg-green-100"
+          >
+            Підтвердити пошту
+          </button>
         )}
 
         <button

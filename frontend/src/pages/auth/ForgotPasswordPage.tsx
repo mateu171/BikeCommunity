@@ -5,8 +5,8 @@ import FormInput from '@/components/ui/FormInput'
 import useForgotPassword from '@/hooks/useForgotPassword'
 
 function ForgotPasswordPage() {
-  const { email, serverError, isSubmitting, handleEmailChange, handleSubmit } = useForgotPassword()
-
+  const { email, emailError, serverError, isSubmitting, handleEmailChange, handleSubmit } =
+    useForgotPassword()
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4 py-3">
       <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white px-6 py-7 shadow-xl shadow-green-950/5 sm:px-8">
@@ -34,6 +34,7 @@ function ForgotPasswordPage() {
             onChange={handleEmailChange}
             icon={<Mail size={18} />}
             autoComplete="email"
+            error={emailError}
           />
 
           {serverError && (

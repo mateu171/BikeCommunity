@@ -1,32 +1,46 @@
+import { useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
+
 import { authService } from '@/services/authService'
 import type { ApiErrorResponse } from '@/types/auth'
-import axios from 'axios'
-import type { FormEvent, ChangeEvent } from 'react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { validateEmail } from '@/utils/validation/loginValidation'
 
 function useForgotPassword() {
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [serverError, setServerError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
     setEmail(event.target.value)
+    setEmailError('')
     setServerError('')
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    setEmailError('')
     setServerError('')
+
+    const normalizedEmail = email.trim()
+    const validationError = validateEmail(normalizedEmail)
+
+    if (validationError) {
+      setEmailError(validationError)
+      return
+    }
 
     setIsSubmitting(true)
 
     try {
-      await authService.forgotPassword({ email: email.trim() })
+      await authService.forgotPassword({ email: normalizedEmail })
 
-      navigate(`/reset-password/verify?email=${encodeURIComponent(email.trim())}`)
+      navigate(`/reset-password/verify?email=${encodeURIComponent(normalizedEmail)}`)
     } catch (error) {
       if (axios.isAxiosError<ApiErrorResponse>(error)) {
         setServerError(
@@ -40,7 +54,14 @@ function useForgotPassword() {
     }
   }
 
-  return { email, serverError, isSubmitting, handleEmailChange, handleSubmit }
+  return {
+    email,
+    emailError,
+    serverError,
+    isSubmitting,
+    handleEmailChange,
+    handleSubmit,
+  }
 }
 
 export default useForgotPassword

@@ -6,8 +6,18 @@ export interface RegisterFormErrors {
 }
 
 export function validateDisplayName(displayName: string): string | undefined {
-  if (!displayName.trim()) {
+  const value = displayName.trim()
+
+  if (!value) {
     return "Введіть своє ім'я."
+  }
+
+  if (value.length < 2) {
+    return "Ім'я повинно містити щонайменше 2 символи."
+  }
+
+  if (value.length > 50) {
+    return "Ім'я повинно містити не більше 50 символів."
   }
 
   return undefined

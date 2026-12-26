@@ -1,16 +1,22 @@
-
 using System.ComponentModel.DataAnnotations;
 
 namespace BikeCommunity.Api.Contracts.Auth;
 
 public class VerifyEmailRequest
 {
-    [Required]
-    [EmailAddress]
+    [Required(ErrorMessage = "Введіть електронну пошту.")]
+    [EmailAddress(ErrorMessage = "Введіть коректну електронну пошту.")]
     public string Email { get; set; } = string.Empty;
 
-    [Required]
-    [StringLength(6, MinimumLength = 6)]
-    [RegularExpression(@"^\d{6}$")]
+    [Required(ErrorMessage = "Введіть код підтвердження.")]
+    [StringLength(
+        6,
+        MinimumLength = 6,
+        ErrorMessage = "Код підтвердження повинен містити 6 цифр."
+    )]
+    [RegularExpression(
+        @"^\d{6}$",
+        ErrorMessage = "Код підтвердження повинен містити лише 6 цифр."
+    )]
     public string Code { get; set; } = string.Empty;
 }

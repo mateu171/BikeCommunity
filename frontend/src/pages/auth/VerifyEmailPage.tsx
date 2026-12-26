@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, MailCheck, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, MailCheck, ShieldCheck, Mail } from 'lucide-react'
 
 import FormInput from '@/components/ui/FormInput'
 import useVerifyEmail from '@/hooks/useVerifyEmail'
@@ -12,38 +12,11 @@ function VerifyEmailPage() {
     error,
     isSubmitting,
     isResending,
+    handleEmailChange,
     handleCodeChange,
     handleSubmit,
     handleResendCode,
   } = useVerifyEmail()
-
-  if (!email) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4">
-        <div className="w-full max-w-[420px] rounded-2xl border border-gray-100 bg-white px-6 py-7 text-center shadow-xl shadow-green-950/5 sm:px-8">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-red-100 text-red-600">
-            <MailCheck size={25} />
-          </div>
-
-          <h1 className="text-xl font-bold tracking-tight text-gray-900">
-            Неможливо підтвердити пошту
-          </h1>
-
-          <p className="mt-2 text-sm leading-relaxed text-gray-500">
-            Адреса електронної пошти відсутня. Будь ласка, почніть реєстрацію заново.
-          </p>
-
-          <Link
-            to="/register"
-            className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-green-700 transition-colors hover:text-green-800"
-          >
-            <ArrowLeft size={16} />
-            Повернутися до реєстрації
-          </Link>
-        </div>
-      </main>
-    )
-  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f4f7f4] px-4 py-3">
@@ -56,16 +29,34 @@ function VerifyEmailPage() {
           <h1 className="text-xl font-bold tracking-tight text-gray-900">Підтвердження пошти</h1>
 
           <p className="mt-2 text-sm leading-relaxed text-gray-500">
-            Ми надіслали шестизначний код підтвердження на вашу електронну пошту.
+            {email
+              ? 'Введіть шестизначний код підтвердження, надісланий на вашу електронну пошту.'
+              : 'Введіть Email, з яким ви зареєструвалися, щоб отримати код підтвердження.'}
           </p>
 
-          <div className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-500">
-            <MailCheck size={16} />
-            <span>{email}</span>
-          </div>
+          {email && (
+            <div className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-500">
+              <MailCheck size={16} />
+              <span>{email}</span>
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {!email && (
+            <FormInput
+              id="email"
+              name="email"
+              label="Електронна пошта"
+              type="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={handleEmailChange}
+              icon={<Mail size={18} />}
+              autoComplete="email"
+            />
+          )}
+
           <FormInput
             id="code"
             name="code"

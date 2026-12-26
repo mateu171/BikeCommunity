@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { authService } from '../services/authService'
@@ -46,19 +45,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
     loadUser()
   }, [])
 
-  const login = async (data: LoginRequest) => {
+  const login = useCallback(async (data: LoginRequest) => {
     const response = await authService.login(data)
 
     localStorage.setItem('accessToken', response.accessToken)
 
-    const currentUser = await authService.getCurrentUser()
-    setUser(currentUser)
-  }
+    try {
+      const currentUser = await authService.getCurrentUser()
+      setUser(currentUser)
+    } catch (error) {
+      localStorage.removeItem('accessToken')
+      setUser(null)
+      throw error
+    }
+  }, [])
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem('accessToken')
     setUser(null)
-  }
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -68,7 +73,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       login,
       logout,
     }),
-    [user, isLoading],
+    [user, isLoading, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -21,17 +21,20 @@ function useLoginForm() {
   const [errors, setErrors] = useState<LoginFormErrors>({})
   const [serverError, setServerError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [requiresEmailVerification, setRequiresEmailVerification] = useState(false)
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
     setEmail(event.target.value)
     setErrors((prev) => ({ ...prev, email: undefined }))
     setServerError('')
+    setRequiresEmailVerification(false)
   }
 
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
     setPassword(event.target.value)
     setErrors((prev) => ({ ...prev, password: undefined }))
     setServerError('')
+    setRequiresEmailVerification(false)
   }
 
   const validateForm = () => {
@@ -53,9 +56,14 @@ function useLoginForm() {
     return Object.keys(newErrors).length === 0
   }
 
+  const handleVerifyEmail = () => {
+    navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`)
+  }
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setServerError('')
+    setRequiresEmailVerification(false)
 
     if (!validateForm()) {
       return
@@ -68,7 +76,13 @@ function useLoginForm() {
       navigate('/profile')
     } catch (error) {
       if (axios.isAxiosError<ApiErrorResponse>(error)) {
-        setServerError(error.response?.data.message ?? 'Не вдалося увійти. Перевірте введені дані.')
+        const message = error.response?.data.message ?? 'Не вдалося увійти. Перевірте введені дані.'
+
+        if (message.toLowerCase().includes('підтвердіть')) {
+          setRequiresEmailVerification(true)
+        }
+
+        setServerError(message)
       } else {
         setServerError('Сталася непередбачена помилка.')
       }
@@ -84,10 +98,12 @@ function useLoginForm() {
     errors,
     serverError,
     isSubmitting,
+    requiresEmailVerification,
     setShowPassword,
     handleEmailChange,
     handlePasswordChange,
     handleSubmit,
+    handleVerifyEmail,
   }
 }
 

@@ -87,13 +87,16 @@ function useRegisterForm() {
     setIsSubmitting(true)
 
     try {
+      const normalizedEmail = email.trim()
+
       await authService.register({
         displayName: displayName.trim(),
-        email: email.trim(),
+        email: normalizedEmail,
         password,
         confirmPassword,
       })
-      navigate(`/verify-email?email=${encodeURIComponent(email)}`)
+
+      navigate(`/verify-email?email=${encodeURIComponent(normalizedEmail)}`)
     } catch (error) {
       if (axios.isAxiosError<ApiErrorResponse>(error)) {
         const responseErrors = error.response?.data.errors

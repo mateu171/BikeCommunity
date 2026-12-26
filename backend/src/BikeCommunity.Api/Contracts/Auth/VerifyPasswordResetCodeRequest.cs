@@ -1,15 +1,17 @@
-
 using System.ComponentModel.DataAnnotations;
 
 namespace BikeCommunity.Api.Contracts.Auth;
 
 public class VerifyPasswordResetCodeRequest
 {
-    [Required]
-    [EmailAddress]
+    [Required(ErrorMessage = "Введіть електронну пошту.")]
+    [EmailAddress(ErrorMessage = "Введіть коректну електронну пошту.")]
     public string Email { get; set; } = string.Empty;
 
-    [Required]
-    [RegularExpression(@"^\d{6}$")]
+    [Required(ErrorMessage = "Введіть код підтвердження.")]
+    [RegularExpression(
+        @"^\d{6}$",
+        ErrorMessage = "Код підтвердження повинен містити лише 6 цифр."
+    )]
     public string Code { get; set; } = string.Empty;
 }
