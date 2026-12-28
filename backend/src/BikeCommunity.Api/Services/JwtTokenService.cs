@@ -2,7 +2,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using BikeCommunity.Api.Models;
+using BikeCommunity.Api.Modules.Users.Domain;
 using BikeCommunity.Api.Options;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;

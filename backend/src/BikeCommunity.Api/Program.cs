@@ -1,6 +1,6 @@
 
 using BikeCommunity.Api.Data;
-using BikeCommunity.Api.Models;
+using BikeCommunity.Api.Modules.Users.Domain;
 using BikeCommunity.Api.Options;
 using BikeCommunity.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -31,7 +31,7 @@ var connectionString = builder.Configuration
     );
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString)
+    options.UseNpgsql(connectionString, npgsqlOptions => npgsqlOptions.UseNetTopologySuite())
 );
 
 builder.Services

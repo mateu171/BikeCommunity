@@ -1,7 +1,6 @@
-
 using BikeCommunity.Api.Enums;
 
-namespace BikeCommunity.Api.Models;
+namespace BikeCommunity.Api.Modules.Users.Domain;
 
 public class EmailVerificationCode
 {

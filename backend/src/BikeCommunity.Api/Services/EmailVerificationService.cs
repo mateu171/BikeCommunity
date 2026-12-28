@@ -1,7 +1,7 @@
 
 using BikeCommunity.Api.Data;
 using BikeCommunity.Api.Enums;
-using BikeCommunity.Api.Models;
+using BikeCommunity.Api.Modules.Users.Domain;
 using BikeCommunity.Api.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;

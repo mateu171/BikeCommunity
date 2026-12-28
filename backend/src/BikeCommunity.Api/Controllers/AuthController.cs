@@ -1,12 +1,12 @@
 
 using BikeCommunity.Api.Contracts.Auth;
 using BikeCommunity.Api.Enums;
-using BikeCommunity.Api.Models;
 using BikeCommunity.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using BikeCommunity.Api.Modules.Users.Domain;
 
 namespace BikeCommunity.Api.Controllers;
 
