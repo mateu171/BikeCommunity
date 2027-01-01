@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using BikeCommunity.Api.Modules.Users.Domain;
+using BikeCommunity.Api.Constants;
+using BikeCommunity.Api.Data;
 
 namespace BikeCommunity.Api.Controllers;
 
@@ -20,6 +22,7 @@ public class AuthController : ControllerBase
     private readonly EmailVerificationService _emailVerificationService;
     private readonly EmailSenderService _emailSenderService;
     private readonly ILogger<AuthController> _logger;
+    private readonly ApplicationDbContext _dbContext;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
@@ -27,7 +30,8 @@ public class AuthController : ControllerBase
         JwtTokenService jwtTokenService,
         EmailVerificationService emailVerificationService,
         EmailSenderService emailSenderService,
-        ILogger<AuthController> logger)
+        ILogger<AuthController> logger,
+        ApplicationDbContext dbContext)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -35,69 +39,76 @@ public class AuthController : ControllerBase
         _emailVerificationService = emailVerificationService;
         _emailSenderService = emailSenderService;
         _logger = logger;
+        _dbContext = dbContext;
     }
 
     [HttpPost("register")]
+    [AllowAnonymous]
     public async Task<IActionResult> Register(
-        [FromBody] RegisterRequest request,
-        CancellationToken cancellationToken)
+    [FromBody] RegisterRequest request,
+    CancellationToken cancellationToken)
     {
-        var email = request.Email.Trim();
-
         var user = new ApplicationUser
         {
-            UserName = email,
-            Email = email,
+            Email = request.Email.Trim(),
+            UserName = request.Email.Trim(),
             DisplayName = request.DisplayName.Trim()
         };
 
-        var result = await _userManager.CreateAsync(
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var createResult = await _userManager.CreateAsync(
             user,
             request.Password
         );
 
-        if (!result.Succeeded)
+        if (!createResult.Succeeded)
         {
-            var errors = result.Errors
-                .Select(error => new
+            await transaction.RollbackAsync(cancellationToken);
+
+            var errors = createResult.Errors.Select(error => new
+            {
+                field = error.Code switch
                 {
-                    Field = error.Code switch
-                    {
-                        "DuplicateEmail" or "DuplicateUserName" => "email",
-                        _ when error.Code.StartsWith("Password") => "password",
-                        _ => "general"
-                    },
-                    error.Description
-                })
-                .GroupBy(error => error.Field)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group
-    .Select(error => error.Description)
-    .Distinct()
-    .ToArray()
-                );
+                    "DuplicateEmail" or "DuplicateUserName" => "email",
+                    var code when code.StartsWith("Password") => "password",
+                    _ => "general"
+                },
+                message = error.Description
+            });
 
             return BadRequest(new { errors });
         }
 
-        var verification = await _emailVerificationService.CreateCodeAsync(
+        var roleResult = await _userManager.AddToRoleAsync(
             user,
-            EmailVerificationPurpose.EmailConfirmation
+            ApplicationRoles.User
         );
 
-        if (verification.Code is null)
+        if (!roleResult.Succeeded)
         {
-            _logger.LogError(
-                "Failed to create an email verification code for user {UserId}. Result: {Result}",
-                user.Id,
-                verification.Result
+            await transaction.RollbackAsync(cancellationToken);
+
+            throw new InvalidOperationException(
+                $"Failed to assign default role to user {user.Id}."
+            );
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        var (verificationCode, verificationResult) =
+            await _emailVerificationService.CreateCodeAsync(
+                user,
+                EmailVerificationPurpose.EmailConfirmation
             );
 
-            return StatusCode(StatusCodes.Status500InternalServerError, new
-            {
-                message = "Не вдалося створити код підтвердження."
-            });
+        if (verificationResult != VerificationResult.Success ||
+            verificationCode is null)
+        {
+            throw new InvalidOperationException(
+                $"Failed to create email verification code. Result: {verificationResult}."
+            );
         }
 
         try
@@ -105,11 +116,12 @@ public class AuthController : ControllerBase
             await _emailSenderService.SendVerificationCodeAsync(
                 user.Email!,
                 user.DisplayName,
-                verification.Code,
+                verificationCode,
                 cancellationToken
             );
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
@@ -117,21 +129,22 @@ public class AuthController : ControllerBase
         {
             _logger.LogError(
                 exception,
-                "Failed to send an email verification code to user {UserId}",
+                "Failed to send registration verification email to user {UserId}.",
                 user.Id
             );
 
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-            {
-                message = "Акаунт створено, але не вдалося надіслати лист із кодом підтвердження. Спробуйте пізніше.",
-                email = user.Email
-            });
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new
+                {
+                    message = "Registration was successful, but the verification email could not be sent. Please try again later."
+                }
+            );
         }
 
-        return StatusCode(StatusCodes.Status201Created, new
+        return Ok(new
         {
-            message = "Акаунт успішно створено. Код підтвердження надіслано на електронну пошту.",
-            email = user.Email
+            message = "Registration successful. Please verify your email."
         });
     }
 
@@ -337,7 +350,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        var tokenResult = _jwtTokenService.GenerateToken(user);
+        var tokenResult = await _jwtTokenService.GenerateTokenAsync(user);
 
         return Ok(new LoginResponse
         {
@@ -346,7 +359,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.User)]
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentUser()
     {

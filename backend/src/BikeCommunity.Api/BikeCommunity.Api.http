@@ -3,6 +3,49 @@
 @testPassword = BikeTest123
 @testDisplayName = Serhii Test
 
+
+### ==========================================
+### AUTH ENDPOINT
+### ==========================================
+### Отримання профілю авторизованого користувача
+### 1. Реєстрація
+POST {{baseUrl}}/api/Auth/register
+Content-Type: application/json
+
+{
+    "email": "cafon94209@indoroot.com",
+    "displayName": "Serhii Test",
+    "password": "Test1234"
+}
+
+###
+
+### 2. Підтвердження email
+POST {{baseUrl}}/api/Auth/verify-email
+Content-Type: application/json
+
+{
+    "email": "cafon94209@indoroot.com",
+    "code": "123456"
+}
+
+###
+
+### 3. Отримання профілю без токена
+GET {{baseUrl}}/api/Auth/me
+
+###
+
+### 4. Отримання профілю з токеном
+GET {{baseUrl}}/api/Auth/me
+Authorization: Bearer {{userToken}}
+
+###
+
+### 5. Отримання профілю з неправильним токеном
+GET {{baseUrl}}/api/Auth/me
+Authorization: Bearer invalid_token
+
 ### ==========================================
 ### REGISTER — DTO VALIDATION
 ### ==========================================

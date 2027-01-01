@@ -1,4 +1,6 @@
 
+using System.Security.Claims;
+using BikeCommunity.Api.Constants;
 using BikeCommunity.Api.Data;
 using BikeCommunity.Api.Modules.Users.Domain;
 using BikeCommunity.Api.Options;
@@ -64,9 +66,28 @@ builder.Services
                 Convert.FromBase64String(jwtOptions.SecretKey)
             ),
 
+            RoleClaimType = ClaimTypes.Role,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        AuthorizationPolicies.User,
+        policy => policy.RequireRole(ApplicationRoles.User)
+    );
+
+    options.AddPolicy(
+        AuthorizationPolicies.Moderator,
+        policy => policy.RequireRole(ApplicationRoles.Moderator)
+    );
+
+    options.AddPolicy(
+        AuthorizationPolicies.Admin,
+        policy => policy.RequireRole(ApplicationRoles.Admin)
+    );
+});
 
 builder.Services.AddAuthorization();
 builder.Services.AddDataProtection();
@@ -87,6 +108,7 @@ builder.Services
         options.Lockout.DefaultLockoutTimeSpan =
             TimeSpan.FromMinutes(15);
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders()
@@ -101,6 +123,7 @@ builder.Services.AddScoped<EmailVerificationCodeService>();
 builder.Services.AddScoped<EmailVerificationService>();
 builder.Services.AddScoped<EmailSenderService>();
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<IdentityRoleSeeder>();
 
 builder.Services
     .AddOptions<EmailSenderOptions>()
@@ -187,6 +210,14 @@ builder.Services
     .ValidateOnStart();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var roleSeeder = scope.ServiceProvider
+        .GetRequiredService<IdentityRoleSeeder>();
+
+    await roleSeeder.SeedAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
