@@ -1,5 +1,5 @@
-
-namespace BikeCommunity.Api.Contracts.Auth;
+﻿
+namespace BikeCommunity.Api.Modules.Users.Contracts.Auth;
 
 public class LoginResponse
 {
@@ -7,3 +7,4 @@ public class LoginResponse
     public DateTime ExpiresAtUtc { get; set; }
     public string TokenType { get; set; } = "Bearer";
 }
+

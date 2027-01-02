@@ -1,7 +1,7 @@
-
+﻿
 using System.ComponentModel.DataAnnotations;
 
-namespace BikeCommunity.Api.Contracts.Auth;
+namespace BikeCommunity.Api.Modules.Users.Contracts.Auth;
 
 public class RegisterRequest
 {
@@ -23,3 +23,4 @@ public class RegisterRequest
         ErrorMessage = "Паролі не збігаються.")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
+

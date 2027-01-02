@@ -64,3 +64,6 @@ frontend/.eslintcache/
 
 # .NET
 **/*.cache
+
+# HTTP request files
+*.http

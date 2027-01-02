@@ -1,5 +1,5 @@
 
-using BikeCommunity.Api.Contracts.Auth;
+using BikeCommunity.Api.Modules.Users.Contracts.Auth;
 using BikeCommunity.Api.Enums;
 using BikeCommunity.Api.Services;
 using Microsoft.AspNetCore.Identity;

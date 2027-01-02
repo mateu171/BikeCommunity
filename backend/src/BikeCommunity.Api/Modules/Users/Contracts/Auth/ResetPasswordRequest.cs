@@ -1,7 +1,7 @@
 
 using System.ComponentModel.DataAnnotations;
 
-namespace BikeCommunity.Api.Contracts.Auth;
+namespace BikeCommunity.Api.Modules.Users.Contracts.Auth;
 
 public class ResetPasswordRequest
 {
